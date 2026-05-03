@@ -7,6 +7,7 @@ import {
   useGetDndResources,
   useGetDndQuiz,
   useSubmitDndQuiz,
+  useGetDndTopics,
   getGetDndChatQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +29,10 @@ import {
   Loader2,
   Play,
   Moon,
+  Clock,
+  BookOpen,
+  Target,
+  Zap,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -46,12 +51,16 @@ export default function DndSession() {
     return id;
   });
 
+  const [view, setView] = useState<"overview" | "chat">("overview");
   const [chatInput, setChatInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const [quizActive, setQuizActive] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string[]>>({});
   const [quizResult, setQuizResult] = useState<ReturnType<typeof useSubmitDndQuiz>["data"] | null>(null);
   const [suggestQuiz, setSuggestQuiz] = useState(false);
+
+  const { data: topics } = useGetDndTopics({ query: { queryKey: ["getDndTopics"] } });
+  const currentTopic = topics?.find((t) => t.id === topicId);
 
   const { data: chatMessages, isLoading: isLoadingChat } = useGetDndChat(
     { userId: userId!, sessionId },
@@ -132,11 +141,12 @@ export default function DndSession() {
     }
   };
 
-  return (
-    <div className="h-screen w-full bg-background flex overflow-hidden">
-      {/* LEFT PANEL */}
-      <div className="w-[38%] border-r border-border/50 bg-card/20 hidden md:flex flex-col">
-        <div className="p-4 border-b border-border/50 flex items-center gap-3 shrink-0">
+  // Render overview page first
+  if (view === "overview" && currentTopic) {
+    return (
+      <div className="h-screen w-full bg-background flex flex-col overflow-y-auto">
+        {/* Header with back button */}
+        <div className="h-14 border-b border-border/50 flex items-center px-6 bg-card/40 backdrop-blur shrink-0 gap-3 sticky top-0 z-10">
           <Link href="/dnd">
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md">
               <ArrowLeft className="w-4 h-4" />
@@ -145,7 +155,162 @@ export default function DndSession() {
           <span className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
             Deep Focus
           </span>
-          <Badge variant="outline" className="ml-auto text-[10px] font-mono uppercase tracking-wider bg-accent/10 text-accent border-accent/30">
+        </div>
+
+        <ScrollArea className="flex-1">
+          <div className="max-w-5xl mx-auto p-8 space-y-12">
+            {/* Topic Header */}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              <div className="flex items-start justify-between">
+                <div className="space-y-3">
+                  <Badge variant="outline" className="bg-secondary/50 text-muted-foreground border-border/50 w-fit">
+                    {currentTopic.subject}
+                  </Badge>
+                  <h1 className="text-4xl font-bold">{currentTopic.title}</h1>
+                  <p className="text-lg text-muted-foreground max-w-2xl">{currentTopic.description}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-4">
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock className="w-4 h-4 text-primary" />
+                  <span>{currentTopic.estimatedMinutes} min estimated</span>
+                </div>
+                <Badge
+                  variant="outline"
+                  className={
+                    currentTopic.difficulty === "easy"
+                      ? "bg-green-500/10 text-green-500 border-green-500/20"
+                      : currentTopic.difficulty === "medium"
+                        ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                        : "bg-red-500/10 text-red-500 border-red-500/20"
+                  }
+                >
+                  {currentTopic.difficulty}
+                </Badge>
+              </div>
+            </motion.div>
+
+            {/* Resources Section */}
+            {resources && resources.length > 0 && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="space-y-5">
+                <div className="flex items-center gap-2">
+                  <Youtube className="w-5 h-5 text-primary" />
+                  <h2 className="text-2xl font-bold">Learning Resources</h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {resources.map((res, i) => (
+                    <a
+                      key={i}
+                      href={res.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group bg-card border border-border/50 rounded-xl overflow-hidden hover:border-primary/50 hover:shadow-[0_0_15px_hsl(var(--primary)_/_0.1)] transition-all"
+                    >
+                      {res.thumbnailUrl && (
+                        <div className="h-40 bg-secondary relative overflow-hidden">
+                          <img
+                            src={res.thumbnailUrl}
+                            alt={res.title}
+                            className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+                          />
+                          {res.durationMinutes && (
+                            <span className="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-mono px-2 py-1 rounded">
+                              {res.durationMinutes}m
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="p-4">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2 font-mono">
+                          {res.type === "video" && <Youtube className="w-3 h-3 text-red-500" />}
+                          {res.type === "article" && <FileText className="w-3 h-3 text-blue-400" />}
+                          {res.channel && <span className="uppercase">{res.channel}</span>}
+                        </div>
+                        <h3 className="font-medium text-sm group-hover:text-primary transition-colors leading-snug">
+                          {res.title}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{res.description}</p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Quiz Preview */}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="space-y-5">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 text-primary" />
+                <h2 className="text-2xl font-bold">Combat Quiz Preview</h2>
+              </div>
+              <div className="bg-card border border-border/50 rounded-xl p-6">
+                <div className="flex items-center gap-3 text-sm text-muted-foreground mb-4 font-mono">
+                  <Target className="w-4 h-4" />
+                  <span>MCQ (Single Select) and MSQ (Multiple Select) questions with detailed explanations</span>
+                </div>
+                <div className="text-sm text-muted-foreground mb-6">
+                  You'll encounter carefully curated questions testing conceptual understanding, formula application, and GATE-level numerical problem-solving. Detailed explanations provided for every question.
+                </div>
+                <Button
+                  size="lg"
+                  className="w-full h-12 font-bold tracking-widest uppercase glow"
+                  onClick={() => setView("chat")}
+                >
+                  <Zap className="w-5 h-5 mr-2" />
+                  Start Deep Focus Session
+                </Button>
+              </div>
+            </motion.div>
+
+            {/* Learning Path */}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="space-y-5">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-primary" />
+                <h2 className="text-2xl font-bold">Guided Learning Path</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                  { step: 1, title: "Deep Focus Chat", desc: "Ask your AI guide anything about this topic. Socratic questioning, examples, exam patterns." },
+                  { step: 2, title: "Explore Resources", desc: "Video lectures (Abdul Bari, NPTEL), articles, and curated PDFs for deeper understanding." },
+                  { step: 3, title: "Combat Quiz", desc: "Test yourself with MCQ/MSQ and numerical problems. Get instant feedback and explanations." },
+                ].map((item, i) => (
+                  <div key={i} className="bg-card border border-border/50 rounded-lg p-5 space-y-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm flex items-center justify-center border border-primary/30">
+                      {item.step}
+                    </div>
+                    <h3 className="font-bold text-sm">{item.title}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+
+            <div className="pb-8" />
+          </div>
+        </ScrollArea>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-screen w-full bg-background flex overflow-hidden">
+      {/* LEFT PANEL */}
+      <div className="w-[38%] border-r border-border/50 bg-card/20 hidden md:flex flex-col">
+        <div className="p-4 border-b border-border/50 flex items-center gap-3 shrink-0 justify-between">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-md"
+              onClick={() => setView("overview")}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <span className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
+              Deep Focus
+            </span>
+          </div>
+          <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-wider bg-accent/10 text-accent border-accent/30">
             Active
           </Badge>
         </div>
