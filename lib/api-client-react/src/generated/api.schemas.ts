@@ -89,6 +89,14 @@ export interface Dashboard {
   weeklyActualHours: number;
 }
 
+export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
+
+export const TaskPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
 export interface Task {
   id: string;
   userId: string;
@@ -98,6 +106,38 @@ export interface Task {
   estimatedMinutes: number;
   completed: boolean;
   date: string;
+  topicId?: string | null;
+  priority: TaskPriority;
+  notes?: string | null;
+}
+
+export type CreateTaskBodyPriority =
+  (typeof CreateTaskBodyPriority)[keyof typeof CreateTaskBodyPriority];
+
+export const CreateTaskBodyPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface CreateTaskBody {
+  userId: string;
+  subject: string;
+  description: string;
+  timeSlot: string;
+  estimatedMinutes: number;
+  date: string;
+  topicId?: string | null;
+  priority: CreateTaskBodyPriority;
+  notes?: string | null;
+}
+
+export interface DndNoteChunk {
+  id: string;
+  topicId: string;
+  title: string;
+  content: string;
+  tags: string;
 }
 
 export interface CompleteTaskBody {
@@ -322,6 +362,14 @@ export type GetDashboardParams = {
 
 export type GetTasksParams = {
   userId: string;
+};
+
+export type DeleteTask200 = {
+  success: boolean;
+};
+
+export type GetDndNotesParams = {
+  topicId: string;
 };
 
 export type GetChatMessagesParams = {

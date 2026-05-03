@@ -21,9 +21,12 @@ import type {
   ChatResponse,
   CompleteTaskBody,
   CreateStudyLogBody,
+  CreateTaskBody,
   Dashboard,
+  DeleteTask200,
   DndChatBody,
   DndChatResponse,
+  DndNoteChunk,
   DndQuiz,
   DndQuizRequestBody,
   DndQuizResult,
@@ -34,6 +37,7 @@ import type {
   GetChatMessagesParams,
   GetDashboardParams,
   GetDndChatParams,
+  GetDndNotesParams,
   GetDndResourcesParams,
   GetMindsetParams,
   GetStreakCalendarParams,
@@ -580,6 +584,92 @@ export function useGetTasks<
 }
 
 /**
+ * @summary Create a new daily task
+ */
+export const getCreateTaskUrl = () => {
+  return `/api/tasks`;
+};
+
+export const createTask = async (
+  createTaskBody: CreateTaskBody,
+  options?: RequestInit,
+): Promise<Task> => {
+  return customFetch<Task>(getCreateTaskUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTaskBody),
+  });
+};
+
+export const getCreateTaskMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTask>>,
+    TError,
+    { data: BodyType<CreateTaskBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTask>>,
+  TError,
+  { data: BodyType<CreateTaskBody> },
+  TContext
+> => {
+  const mutationKey = ["createTask"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTask>>,
+    { data: BodyType<CreateTaskBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTask(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTaskMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTask>>
+>;
+export type CreateTaskMutationBody = BodyType<CreateTaskBody>;
+export type CreateTaskMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new daily task
+ */
+export const useCreateTask = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTask>>,
+    TError,
+    { data: BodyType<CreateTaskBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTask>>,
+  TError,
+  { data: BodyType<CreateTaskBody> },
+  TContext
+> => {
+  return useMutation(getCreateTaskMutationOptions(options));
+};
+
+/**
  * @summary Mark a task as complete
  */
 export const getCompleteTaskUrl = (taskId: string) => {
@@ -665,6 +755,184 @@ export const useCompleteTask = <
 > => {
   return useMutation(getCompleteTaskMutationOptions(options));
 };
+
+/**
+ * @summary Delete a task
+ */
+export const getDeleteTaskUrl = (taskId: string) => {
+  return `/api/tasks/${taskId}`;
+};
+
+export const deleteTask = async (
+  taskId: string,
+  options?: RequestInit,
+): Promise<DeleteTask200> => {
+  return customFetch<DeleteTask200>(getDeleteTaskUrl(taskId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTaskMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTask>>,
+    TError,
+    { taskId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteTask>>,
+  TError,
+  { taskId: string },
+  TContext
+> => {
+  const mutationKey = ["deleteTask"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteTask>>,
+    { taskId: string }
+  > = (props) => {
+    const { taskId } = props ?? {};
+
+    return deleteTask(taskId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteTaskMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteTask>>
+>;
+
+export type DeleteTaskMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a task
+ */
+export const useDeleteTask = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTask>>,
+    TError,
+    { taskId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTask>>,
+  TError,
+  { taskId: string },
+  TContext
+> => {
+  return useMutation(getDeleteTaskMutationOptions(options));
+};
+
+/**
+ * @summary Get structured notes and concepts for a DND topic
+ */
+export const getGetDndNotesUrl = (params: GetDndNotesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/dnd/notes?${stringifiedParams}`
+    : `/api/dnd/notes`;
+};
+
+export const getDndNotes = async (
+  params: GetDndNotesParams,
+  options?: RequestInit,
+): Promise<DndNoteChunk[]> => {
+  return customFetch<DndNoteChunk[]>(getGetDndNotesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDndNotesQueryKey = (params?: GetDndNotesParams) => {
+  return [`/api/dnd/notes`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDndNotesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDndNotes>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetDndNotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDndNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDndNotesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDndNotes>>> = ({
+    signal,
+  }) => getDndNotes(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDndNotes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDndNotesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDndNotes>>
+>;
+export type GetDndNotesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get structured notes and concepts for a DND topic
+ */
+
+export function useGetDndNotes<
+  TData = Awaited<ReturnType<typeof getDndNotes>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetDndNotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDndNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDndNotesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get chat history for a user

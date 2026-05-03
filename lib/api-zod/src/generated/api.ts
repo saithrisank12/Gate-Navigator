@@ -122,8 +122,26 @@ export const GetTasksResponseItem = zod.object({
   estimatedMinutes: zod.number(),
   completed: zod.boolean(),
   date: zod.string(),
+  topicId: zod.string().nullish(),
+  priority: zod.enum(["low", "medium", "high"]),
+  notes: zod.string().nullish(),
 });
 export const GetTasksResponse = zod.array(GetTasksResponseItem);
+
+/**
+ * @summary Create a new daily task
+ */
+export const CreateTaskBody = zod.object({
+  userId: zod.string(),
+  subject: zod.string(),
+  description: zod.string(),
+  timeSlot: zod.string(),
+  estimatedMinutes: zod.number(),
+  date: zod.string(),
+  topicId: zod.string().nullish(),
+  priority: zod.enum(["low", "medium", "high"]),
+  notes: zod.string().nullish(),
+});
 
 /**
  * @summary Mark a task as complete
@@ -145,7 +163,37 @@ export const CompleteTaskResponse = zod.object({
   estimatedMinutes: zod.number(),
   completed: zod.boolean(),
   date: zod.string(),
+  topicId: zod.string().nullish(),
+  priority: zod.enum(["low", "medium", "high"]),
+  notes: zod.string().nullish(),
 });
+
+/**
+ * @summary Delete a task
+ */
+export const DeleteTaskParams = zod.object({
+  taskId: zod.coerce.string(),
+});
+
+export const DeleteTaskResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
+ * @summary Get structured notes and concepts for a DND topic
+ */
+export const GetDndNotesQueryParams = zod.object({
+  topicId: zod.coerce.string(),
+});
+
+export const GetDndNotesResponseItem = zod.object({
+  id: zod.string(),
+  topicId: zod.string(),
+  title: zod.string(),
+  content: zod.string(),
+  tags: zod.string(),
+});
+export const GetDndNotesResponse = zod.array(GetDndNotesResponseItem);
 
 /**
  * @summary Get chat history for a user

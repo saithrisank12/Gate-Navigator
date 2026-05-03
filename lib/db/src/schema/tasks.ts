@@ -11,6 +11,9 @@ export const tasksTable = pgTable("tasks", {
   estimatedMinutes: integer("estimated_minutes").notNull(),
   completed: boolean("completed").notNull().default(false),
   date: text("date").notNull(),
+  topicId: text("topic_id"),
+  priority: text("priority").notNull().default("medium"),
+  notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

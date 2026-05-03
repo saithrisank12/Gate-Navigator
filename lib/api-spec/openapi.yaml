@@ -129,6 +129,24 @@ paths:
                 items:
                   $ref: "#/components/schemas/Task"
 
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a new daily task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskBody"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
   /tasks/{taskId}/complete:
     patch:
       operationId: completeTask
@@ -153,6 +171,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Task"
+
+  /tasks/{taskId}:
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required: [success]
+
+  /dnd/notes:
+    get:
+      operationId: getDndNotes
+      tags: [dnd]
+      summary: Get structured notes and concepts for a DND topic
+      parameters:
+        - name: topicId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of note chunks for the topic
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DndNoteChunk"
 
   /chat/messages:
     get:
@@ -553,7 +615,57 @@ components:
           type: boolean
         date:
           type: string
-      required: [id, userId, subject, description, timeSlot, estimatedMinutes, completed, date]
+        topicId:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          enum: [low, medium, high]
+        notes:
+          type: string
+          nullable: true
+      required: [id, userId, subject, description, timeSlot, estimatedMinutes, completed, date, priority]
+
+    CreateTaskBody:
+      type: object
+      properties:
+        userId:
+          type: string
+        subject:
+          type: string
+        description:
+          type: string
+        timeSlot:
+          type: string
+        estimatedMinutes:
+          type: number
+        date:
+          type: string
+        topicId:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          enum: [low, medium, high]
+        notes:
+          type: string
+          nullable: true
+      required: [userId, subject, description, timeSlot, estimatedMinutes, date, priority]
+
+    DndNoteChunk:
+      type: object
+      properties:
+        id:
+          type: string
+        topicId:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        tags:
+          type: string
+      required: [id, topicId, title, content, tags]
 
     CompleteTaskBody:
       type: object

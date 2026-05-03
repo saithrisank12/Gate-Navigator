@@ -983,6 +983,22 @@ dndRouter.get("/dnd/topics", (_req, res): void => {
   res.json(DND_TOPICS);
 });
 
+dndRouter.get("/dnd/notes", async (req, res): Promise<void> => {
+  const topicId = String(req.query.topicId ?? "");
+  if (!topicId) {
+    res.status(400).json({ error: "Missing topicId" });
+    return;
+  }
+  await ensureKnowledgeSeeded();
+  const { knowledgeChunksTable } = await import("@workspace/db");
+  const { db: dbInst } = await import("@workspace/db");
+  const chunks = await dbInst
+    .select()
+    .from(knowledgeChunksTable)
+    .where(eq(knowledgeChunksTable.topicId, topicId));
+  res.json(chunks.map((c) => ({ id: c.id, topicId: c.topicId, title: c.title, content: c.content, tags: c.tags })));
+});
+
 dndRouter.get("/dnd/resources", (req, res): void => {
   const parse = GetDndResourcesQueryParams.safeParse(req.query);
   if (!parse.success) {
