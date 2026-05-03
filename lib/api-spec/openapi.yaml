@@ -3,20 +3,31 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: GATE_TRACKER API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: scenarios
+    description: Mind analyzer scenarios
+  - name: mindset
+    description: Mindset engine
+  - name: dashboard
+    description: Dashboard and study plan
+  - name: tasks
+    description: Daily tasks
+  - name: chat
+    description: Chat interface
+  - name: study-logs
+    description: Study tracking
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,227 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /scenarios:
+    get:
+      operationId: getScenarios
+      tags: [scenarios]
+      summary: Get all mind analyzer scenarios
+      responses:
+        "200":
+          description: List of scenarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Scenario"
+
+  /mindset:
+    get:
+      operationId: getMindset
+      tags: [mindset]
+      summary: Get stored mindset result for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mindset result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MindsetResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      operationId: analyzeMindset
+      tags: [mindset]
+      summary: Submit scenario answers and get mindset analysis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MindsetAnalyzeBody"
+      responses:
+        "200":
+          description: Mindset analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MindsetResult"
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get personalized dashboard with study plan, streak, and daily tasks
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+
+  /tasks:
+    get:
+      operationId: getTasks
+      tags: [tasks]
+      summary: Get daily tasks for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{taskId}/complete:
+    patch:
+      operationId: completeTask
+      tags: [tasks]
+      summary: Mark a task as complete
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteTaskBody"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /chat/messages:
+    get:
+      operationId: getChatMessages
+      tags: [chat]
+      summary: Get chat history for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a chat message and get system response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendChatMessageBody"
+      responses:
+        "200":
+          description: System response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /study-logs:
+    get:
+      operationId: getStudyLogs
+      tags: [study-logs]
+      summary: Get study logs for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of study logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudyLog"
+
+    post:
+      operationId: createStudyLog
+      tags: [study-logs]
+      summary: Log a study session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudyLogBody"
+      responses:
+        "201":
+          description: Created study log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyLog"
+
+  /study-logs/summary:
+    get:
+      operationId: getStudyLogsSummary
+      tags: [study-logs]
+      summary: Get study summary stats (total hours, per-subject breakdown)
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Study summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudySummary"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +263,257 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    ScenarioChoice:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        discipline:
+          type: number
+        focus:
+          type: number
+        fear:
+          type: number
+      required: [id, text, discipline, focus, fear]
+
+    Scenario:
+      type: object
+      properties:
+        id:
+          type: string
+        situation:
+          type: string
+        context:
+          type: string
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScenarioChoice"
+      required: [id, situation, context, choices]
+
+    MindsetAnalyzeBody:
+      type: object
+      properties:
+        userId:
+          type: string
+        answers:
+          type: array
+          items:
+            type: object
+            properties:
+              scenarioId:
+                type: string
+              choiceId:
+                type: string
+            required: [scenarioId, choiceId]
+      required: [userId, answers]
+
+    MindsetResult:
+      type: object
+      properties:
+        userId:
+          type: string
+        mindsetType:
+          type: string
+          enum: [disciplined, avoider, distracted]
+        disciplineScore:
+          type: number
+        focusScore:
+          type: number
+        fearScore:
+          type: number
+        title:
+          type: string
+        description:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        improvements:
+          type: array
+          items:
+            type: string
+        analyzedAt:
+          type: string
+      required: [userId, mindsetType, disciplineScore, focusScore, fearScore, title, description, strengths, improvements, analyzedAt]
+
+    StudyPlanItem:
+      type: object
+      properties:
+        subject:
+          type: string
+        timeSlot:
+          type: string
+        duration:
+          type: number
+        priority:
+          type: string
+          enum: [high, medium, low]
+        isWeak:
+          type: boolean
+      required: [subject, timeSlot, duration, priority, isWeak]
+
+    Dashboard:
+      type: object
+      properties:
+        userId:
+          type: string
+        streak:
+          type: number
+        totalStudyHours:
+          type: number
+        studyPlan:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudyPlanItem"
+        tasksCompleted:
+          type: number
+        tasksTotal:
+          type: number
+        mindsetType:
+          type: string
+        weeklyGoalHours:
+          type: number
+        weeklyActualHours:
+          type: number
+      required: [userId, streak, totalStudyHours, studyPlan, tasksCompleted, tasksTotal, mindsetType, weeklyGoalHours, weeklyActualHours]
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        subject:
+          type: string
+        description:
+          type: string
+        timeSlot:
+          type: string
+        estimatedMinutes:
+          type: number
+        completed:
+          type: boolean
+        date:
+          type: string
+      required: [id, userId, subject, description, timeSlot, estimatedMinutes, completed, date]
+
+    CompleteTaskBody:
+      type: object
+      properties:
+        userId:
+          type: string
+      required: [userId]
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        role:
+          type: string
+          enum: [user, system]
+        content:
+          type: string
+        timestamp:
+          type: string
+      required: [id, userId, role, content, timestamp]
+
+    SendChatMessageBody:
+      type: object
+      properties:
+        userId:
+          type: string
+        content:
+          type: string
+      required: [userId, content]
+
+    ChatResponse:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        systemMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        planUpdated:
+          type: boolean
+      required: [userMessage, systemMessage, planUpdated]
+
+    StudyLog:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        subject:
+          type: string
+        hours:
+          type: number
+        notes:
+          type: string
+        date:
+          type: string
+        loggedAt:
+          type: string
+      required: [id, userId, subject, hours, date, loggedAt]
+
+    CreateStudyLogBody:
+      type: object
+      properties:
+        userId:
+          type: string
+        subject:
+          type: string
+        hours:
+          type: number
+        notes:
+          type: string
+        date:
+          type: string
+      required: [userId, subject, hours, date]
+
+    SubjectBreakdown:
+      type: object
+      properties:
+        subject:
+          type: string
+        totalHours:
+          type: number
+        sessions:
+          type: number
+      required: [subject, totalHours, sessions]
+
+    StudySummary:
+      type: object
+      properties:
+        userId:
+          type: string
+        totalHours:
+          type: number
+        totalSessions:
+          type: number
+        bySubject:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectBreakdown"
+        streak:
+          type: number
+        longestStreak:
+          type: number
+      required: [userId, totalHours, totalSessions, bySubject, streak, longestStreak]

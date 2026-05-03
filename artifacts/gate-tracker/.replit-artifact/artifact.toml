@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "GATE_TRACKER"
+version = "1.0.0"
+id = "artifacts/gate-tracker"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21989
+
+[services.development]
+run = "pnpm --filter @workspace/gate-tracker run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gate-tracker", "run", "build" ]
+publicDir = "artifacts/gate-tracker/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21989"
+BASE_PATH = "/"
