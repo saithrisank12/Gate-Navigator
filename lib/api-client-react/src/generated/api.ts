@@ -22,18 +22,31 @@ import type {
   CompleteTaskBody,
   CreateStudyLogBody,
   Dashboard,
+  DndChatBody,
+  DndChatResponse,
+  DndQuiz,
+  DndQuizRequestBody,
+  DndQuizResult,
+  DndQuizSubmitBody,
+  DndResource,
+  DndTopic,
   ErrorResponse,
   GetChatMessagesParams,
   GetDashboardParams,
+  GetDndChatParams,
+  GetDndResourcesParams,
   GetMindsetParams,
+  GetStreakCalendarParams,
   GetStudyLogsParams,
   GetStudyLogsSummaryParams,
   GetTasksParams,
   HealthStatus,
   MindsetAnalyzeBody,
   MindsetResult,
+  RoadmapSubject,
   Scenario,
   SendChatMessageBody,
+  StreakCalendar,
   StudyLog,
   StudySummary,
   Task,
@@ -379,7 +392,7 @@ export const useAnalyzeMindset = <
 };
 
 /**
- * @summary Get personalized dashboard with study plan, streak, and daily tasks
+ * @summary Get personalized dashboard
  */
 export const getGetDashboardUrl = (params: GetDashboardParams) => {
   const normalizedParams = new URLSearchParams();
@@ -446,7 +459,7 @@ export type GetDashboardQueryResult = NonNullable<
 export type GetDashboardQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get personalized dashboard with study plan, streak, and daily tasks
+ * @summary Get personalized dashboard
  */
 
 export function useGetDashboard<
@@ -1014,7 +1027,7 @@ export const useCreateStudyLog = <
 };
 
 /**
- * @summary Get study summary stats (total hours, per-subject breakdown)
+ * @summary Get study summary stats
  */
 export const getGetStudyLogsSummaryUrl = (
   params: GetStudyLogsSummaryParams,
@@ -1087,7 +1100,7 @@ export type GetStudyLogsSummaryQueryResult = NonNullable<
 export type GetStudyLogsSummaryQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get study summary stats (total hours, per-subject breakdown)
+ * @summary Get study summary stats
  */
 
 export function useGetStudyLogsSummary<
@@ -1112,3 +1125,696 @@ export function useGetStudyLogsSummary<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get full GATE roadmap with topics and subtopics
+ */
+export const getGetRoadmapUrl = () => {
+  return `/api/roadmap`;
+};
+
+export const getRoadmap = async (
+  options?: RequestInit,
+): Promise<RoadmapSubject[]> => {
+  return customFetch<RoadmapSubject[]>(getGetRoadmapUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRoadmapQueryKey = () => {
+  return [`/api/roadmap`] as const;
+};
+
+export const getGetRoadmapQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRoadmap>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmap>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRoadmapQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRoadmap>>> = ({
+    signal,
+  }) => getRoadmap({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmap>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetRoadmapQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRoadmap>>
+>;
+export type GetRoadmapQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get full GATE roadmap with topics and subtopics
+ */
+
+export function useGetRoadmap<
+  TData = Awaited<ReturnType<typeof getRoadmap>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getRoadmap>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetRoadmapQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get 365-day heatmap data for streak calendar
+ */
+export const getGetStreakCalendarUrl = (params: GetStreakCalendarParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/streak/calendar?${stringifiedParams}`
+    : `/api/streak/calendar`;
+};
+
+export const getStreakCalendar = async (
+  params: GetStreakCalendarParams,
+  options?: RequestInit,
+): Promise<StreakCalendar> => {
+  return customFetch<StreakCalendar>(getGetStreakCalendarUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStreakCalendarQueryKey = (
+  params?: GetStreakCalendarParams,
+) => {
+  return [`/api/streak/calendar`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetStreakCalendarQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStreakCalendar>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetStreakCalendarParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getStreakCalendar>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetStreakCalendarQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStreakCalendar>>
+  > = ({ signal }) => getStreakCalendar(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStreakCalendar>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStreakCalendarQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStreakCalendar>>
+>;
+export type GetStreakCalendarQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get 365-day heatmap data for streak calendar
+ */
+
+export function useGetStreakCalendar<
+  TData = Awaited<ReturnType<typeof getStreakCalendar>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetStreakCalendarParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getStreakCalendar>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStreakCalendarQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get list of DND study topics
+ */
+export const getGetDndTopicsUrl = () => {
+  return `/api/dnd/topics`;
+};
+
+export const getDndTopics = async (
+  options?: RequestInit,
+): Promise<DndTopic[]> => {
+  return customFetch<DndTopic[]>(getGetDndTopicsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDndTopicsQueryKey = () => {
+  return [`/api/dnd/topics`] as const;
+};
+
+export const getGetDndTopicsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDndTopics>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDndTopics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDndTopicsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDndTopics>>> = ({
+    signal,
+  }) => getDndTopics({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDndTopics>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDndTopicsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDndTopics>>
+>;
+export type GetDndTopicsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get list of DND study topics
+ */
+
+export function useGetDndTopics<
+  TData = Awaited<ReturnType<typeof getDndTopics>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getDndTopics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDndTopicsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get curated resources for a topic
+ */
+export const getGetDndResourcesUrl = (params: GetDndResourcesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/dnd/resources?${stringifiedParams}`
+    : `/api/dnd/resources`;
+};
+
+export const getDndResources = async (
+  params: GetDndResourcesParams,
+  options?: RequestInit,
+): Promise<DndResource[]> => {
+  return customFetch<DndResource[]>(getGetDndResourcesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDndResourcesQueryKey = (params?: GetDndResourcesParams) => {
+  return [`/api/dnd/resources`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDndResourcesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDndResources>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetDndResourcesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDndResources>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDndResourcesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDndResources>>> = ({
+    signal,
+  }) => getDndResources(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDndResources>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDndResourcesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDndResources>>
+>;
+export type GetDndResourcesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get curated resources for a topic
+ */
+
+export function useGetDndResources<
+  TData = Awaited<ReturnType<typeof getDndResources>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetDndResourcesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDndResources>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDndResourcesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get DND chat history for a session
+ */
+export const getGetDndChatUrl = (params: GetDndChatParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/dnd/chat?${stringifiedParams}`
+    : `/api/dnd/chat`;
+};
+
+export const getDndChat = async (
+  params: GetDndChatParams,
+  options?: RequestInit,
+): Promise<ChatMessage[]> => {
+  return customFetch<ChatMessage[]>(getGetDndChatUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDndChatQueryKey = (params?: GetDndChatParams) => {
+  return [`/api/dnd/chat`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDndChatQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDndChat>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetDndChatParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDndChat>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDndChatQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDndChat>>> = ({
+    signal,
+  }) => getDndChat(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDndChat>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDndChatQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDndChat>>
+>;
+export type GetDndChatQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get DND chat history for a session
+ */
+
+export function useGetDndChat<
+  TData = Awaited<ReturnType<typeof getDndChat>>,
+  TError = ErrorType<unknown>,
+>(
+  params: GetDndChatParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDndChat>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDndChatQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Send a message in DND mode and get guided response
+ */
+export const getSendDndChatUrl = () => {
+  return `/api/dnd/chat`;
+};
+
+export const sendDndChat = async (
+  dndChatBody: DndChatBody,
+  options?: RequestInit,
+): Promise<DndChatResponse> => {
+  return customFetch<DndChatResponse>(getSendDndChatUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dndChatBody),
+  });
+};
+
+export const getSendDndChatMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendDndChat>>,
+    TError,
+    { data: BodyType<DndChatBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendDndChat>>,
+  TError,
+  { data: BodyType<DndChatBody> },
+  TContext
+> => {
+  const mutationKey = ["sendDndChat"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendDndChat>>,
+    { data: BodyType<DndChatBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendDndChat(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendDndChatMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendDndChat>>
+>;
+export type SendDndChatMutationBody = BodyType<DndChatBody>;
+export type SendDndChatMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send a message in DND mode and get guided response
+ */
+export const useSendDndChat = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendDndChat>>,
+    TError,
+    { data: BodyType<DndChatBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendDndChat>>,
+  TError,
+  { data: BodyType<DndChatBody> },
+  TContext
+> => {
+  return useMutation(getSendDndChatMutationOptions(options));
+};
+
+/**
+ * @summary Get MCQ/MSQ quiz for a topic
+ */
+export const getGetDndQuizUrl = () => {
+  return `/api/dnd/quiz`;
+};
+
+export const getDndQuiz = async (
+  dndQuizRequestBody: DndQuizRequestBody,
+  options?: RequestInit,
+): Promise<DndQuiz> => {
+  return customFetch<DndQuiz>(getGetDndQuizUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dndQuizRequestBody),
+  });
+};
+
+export const getGetDndQuizMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getDndQuiz>>,
+    TError,
+    { data: BodyType<DndQuizRequestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof getDndQuiz>>,
+  TError,
+  { data: BodyType<DndQuizRequestBody> },
+  TContext
+> => {
+  const mutationKey = ["getDndQuiz"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof getDndQuiz>>,
+    { data: BodyType<DndQuizRequestBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return getDndQuiz(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GetDndQuizMutationResult = NonNullable<
+  Awaited<ReturnType<typeof getDndQuiz>>
+>;
+export type GetDndQuizMutationBody = BodyType<DndQuizRequestBody>;
+export type GetDndQuizMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Get MCQ/MSQ quiz for a topic
+ */
+export const useGetDndQuiz = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof getDndQuiz>>,
+    TError,
+    { data: BodyType<DndQuizRequestBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof getDndQuiz>>,
+  TError,
+  { data: BodyType<DndQuizRequestBody> },
+  TContext
+> => {
+  return useMutation(getGetDndQuizMutationOptions(options));
+};
+
+/**
+ * @summary Submit quiz answers and get result
+ */
+export const getSubmitDndQuizUrl = () => {
+  return `/api/dnd/quiz/submit`;
+};
+
+export const submitDndQuiz = async (
+  dndQuizSubmitBody: DndQuizSubmitBody,
+  options?: RequestInit,
+): Promise<DndQuizResult> => {
+  return customFetch<DndQuizResult>(getSubmitDndQuizUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dndQuizSubmitBody),
+  });
+};
+
+export const getSubmitDndQuizMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitDndQuiz>>,
+    TError,
+    { data: BodyType<DndQuizSubmitBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitDndQuiz>>,
+  TError,
+  { data: BodyType<DndQuizSubmitBody> },
+  TContext
+> => {
+  const mutationKey = ["submitDndQuiz"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitDndQuiz>>,
+    { data: BodyType<DndQuizSubmitBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return submitDndQuiz(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitDndQuizMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitDndQuiz>>
+>;
+export type SubmitDndQuizMutationBody = BodyType<DndQuizSubmitBody>;
+export type SubmitDndQuizMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit quiz answers and get result
+ */
+export const useSubmitDndQuiz = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitDndQuiz>>,
+    TError,
+    { data: BodyType<DndQuizSubmitBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitDndQuiz>>,
+  TError,
+  { data: BodyType<DndQuizSubmitBody> },
+  TContext
+> => {
+  return useMutation(getSubmitDndQuizMutationOptions(options));
+};

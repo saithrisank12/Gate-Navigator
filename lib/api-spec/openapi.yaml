@@ -9,19 +9,15 @@ servers:
     description: Base API path
 tags:
   - name: health
-    description: Health operations
   - name: scenarios
-    description: Mind analyzer scenarios
   - name: mindset
-    description: Mindset engine
   - name: dashboard
-    description: Dashboard and study plan
   - name: tasks
-    description: Daily tasks
   - name: chat
-    description: Chat interface
   - name: study-logs
-    description: Study tracking
+  - name: roadmap
+  - name: streak
+  - name: dnd
 paths:
   /healthz:
     get:
@@ -75,7 +71,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-
     post:
       operationId: analyzeMindset
       tags: [mindset]
@@ -98,7 +93,7 @@ paths:
     get:
       operationId: getDashboard
       tags: [dashboard]
-      summary: Get personalized dashboard with study plan, streak, and daily tasks
+      summary: Get personalized dashboard
       parameters:
         - name: userId
           in: query
@@ -179,7 +174,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ChatMessage"
-
     post:
       operationId: sendChatMessage
       tags: [chat]
@@ -218,7 +212,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/StudyLog"
-
     post:
       operationId: createStudyLog
       tags: [study-logs]
@@ -241,7 +234,7 @@ paths:
     get:
       operationId: getStudyLogsSummary
       tags: [study-logs]
-      summary: Get study summary stats (total hours, per-subject breakdown)
+      summary: Get study summary stats
       parameters:
         - name: userId
           in: query
@@ -255,6 +248,157 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StudySummary"
+
+  /roadmap:
+    get:
+      operationId: getRoadmap
+      tags: [roadmap]
+      summary: Get full GATE roadmap with topics and subtopics
+      responses:
+        "200":
+          description: GATE roadmap
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoadmapSubject"
+
+  /streak/calendar:
+    get:
+      operationId: getStreakCalendar
+      tags: [streak]
+      summary: Get 365-day heatmap data for streak calendar
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Calendar data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreakCalendar"
+
+  /dnd/topics:
+    get:
+      operationId: getDndTopics
+      tags: [dnd]
+      summary: Get list of DND study topics
+      responses:
+        "200":
+          description: DND topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DndTopic"
+
+  /dnd/resources:
+    get:
+      operationId: getDndResources
+      tags: [dnd]
+      summary: Get curated resources for a topic
+      parameters:
+        - name: topicId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resources for topic
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DndResource"
+
+  /dnd/chat:
+    get:
+      operationId: getDndChat
+      tags: [dnd]
+      summary: Get DND chat history for a session
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: DND chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendDndChat
+      tags: [dnd]
+      summary: Send a message in DND mode and get guided response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DndChatBody"
+      responses:
+        "200":
+          description: DND chat response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DndChatResponse"
+
+  /dnd/quiz:
+    post:
+      operationId: getDndQuiz
+      tags: [dnd]
+      summary: Get MCQ/MSQ quiz for a topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DndQuizRequestBody"
+      responses:
+        "200":
+          description: Quiz questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DndQuiz"
+
+  /dnd/quiz/submit:
+    post:
+      operationId: submitDndQuiz
+      tags: [dnd]
+      summary: Submit quiz answers and get result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DndQuizSubmitBody"
+      responses:
+        "200":
+          description: Quiz result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DndQuizResult"
 
 components:
   schemas:
@@ -517,3 +661,236 @@ components:
         longestStreak:
           type: number
       required: [userId, totalHours, totalSessions, bySubject, streak, longestStreak]
+
+    RoadmapTopic:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        estimatedHours:
+          type: number
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        weightage:
+          type: number
+      required: [id, title, estimatedHours, difficulty, weightage]
+
+    RoadmapSubject:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        totalWeightage:
+          type: number
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapTopic"
+      required: [id, name, color, totalWeightage, topics]
+
+    StreakDay:
+      type: object
+      properties:
+        date:
+          type: string
+        hours:
+          type: number
+        level:
+          type: number
+      required: [date, hours, level]
+
+    StreakCalendar:
+      type: object
+      properties:
+        userId:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/StreakDay"
+        currentStreak:
+          type: number
+        longestStreak:
+          type: number
+        totalActiveDays:
+          type: number
+      required: [userId, days, currentStreak, longestStreak, totalActiveDays]
+
+    DndTopic:
+      type: object
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        estimatedMinutes:
+          type: number
+        tags:
+          type: array
+          items:
+            type: string
+      required: [id, subject, title, description, difficulty, estimatedMinutes, tags]
+
+    DndResource:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [video, article, notes, practice]
+        title:
+          type: string
+        url:
+          type: string
+        description:
+          type: string
+        thumbnailUrl:
+          type: string
+        channel:
+          type: string
+        durationMinutes:
+          type: number
+      required: [id, type, title, url, description]
+
+    DndChatBody:
+      type: object
+      properties:
+        userId:
+          type: string
+        sessionId:
+          type: string
+        topicId:
+          type: string
+        content:
+          type: string
+      required: [userId, sessionId, topicId, content]
+
+    DndChatResponse:
+      type: object
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        systemMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/DndResource"
+        suggestQuiz:
+          type: boolean
+      required: [userMessage, systemMessage, resources, suggestQuiz]
+
+    DndQuizQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [mcq, msq]
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        explanation:
+          type: string
+      required: [id, type, question, options, explanation]
+
+    DndQuizRequestBody:
+      type: object
+      properties:
+        topicId:
+          type: string
+        userId:
+          type: string
+      required: [topicId, userId]
+
+    DndQuiz:
+      type: object
+      properties:
+        topicId:
+          type: string
+        topicTitle:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DndQuizQuestion"
+      required: [topicId, topicTitle, questions]
+
+    DndQuizAnswerItem:
+      type: object
+      properties:
+        questionId:
+          type: string
+        selectedOptions:
+          type: array
+          items:
+            type: string
+      required: [questionId, selectedOptions]
+
+    DndQuizSubmitBody:
+      type: object
+      properties:
+        topicId:
+          type: string
+        userId:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DndQuizAnswerItem"
+      required: [topicId, userId, answers]
+
+    DndQuizResultItem:
+      type: object
+      properties:
+        questionId:
+          type: string
+        correct:
+          type: boolean
+        correctOptions:
+          type: array
+          items:
+            type: string
+        explanation:
+          type: string
+      required: [questionId, correct, correctOptions, explanation]
+
+    DndQuizResult:
+      type: object
+      properties:
+        topicId:
+          type: string
+        score:
+          type: number
+        total:
+          type: number
+        percentage:
+          type: number
+        passed:
+          type: boolean
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/DndQuizResultItem"
+        feedback:
+          type: string
+      required: [topicId, score, total, percentage, passed, results, feedback]

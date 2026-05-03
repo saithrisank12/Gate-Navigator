@@ -12,6 +12,9 @@ import Onboarding from "@/pages/onboarding";
 import Dashboard from "@/pages/dashboard";
 import Tracker from "@/pages/tracker";
 import Chat from "@/pages/chat";
+import Roadmap from "@/pages/roadmap";
+import Dnd from "@/pages/dnd";
+import DndSession from "@/pages/dnd-session";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +29,11 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   }, [userId, setLocation]);
 
   if (!userId) return null;
+
+  // DndSession has its own full screen layout
+  if (Component === DndSession) {
+    return <Component {...rest} />;
+  }
 
   return (
     <Layout>
@@ -46,6 +54,15 @@ function Router() {
       </Route>
       <Route path="/chat">
         {() => <ProtectedRoute component={Chat} />}
+      </Route>
+      <Route path="/roadmap">
+        {() => <ProtectedRoute component={Roadmap} />}
+      </Route>
+      <Route path="/dnd">
+        {() => <ProtectedRoute component={Dnd} />}
+      </Route>
+      <Route path="/dnd/:topicId">
+        {() => <ProtectedRoute component={DndSession} />}
       </Route>
       <Route component={NotFound} />
     </Switch>

@@ -80,7 +80,7 @@ export const AnalyzeMindsetResponse = zod.object({
 });
 
 /**
- * @summary Get personalized dashboard with study plan, streak, and daily tasks
+ * @summary Get personalized dashboard
  */
 export const GetDashboardQueryParams = zod.object({
   userId: zod.coerce.string(),
@@ -219,7 +219,7 @@ export const CreateStudyLogBody = zod.object({
 });
 
 /**
- * @summary Get study summary stats (total hours, per-subject breakdown)
+ * @summary Get study summary stats
  */
 export const GetStudyLogsSummaryQueryParams = zod.object({
   userId: zod.coerce.string(),
@@ -238,4 +238,188 @@ export const GetStudyLogsSummaryResponse = zod.object({
   ),
   streak: zod.number(),
   longestStreak: zod.number(),
+});
+
+/**
+ * @summary Get full GATE roadmap with topics and subtopics
+ */
+export const GetRoadmapResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  color: zod.string(),
+  totalWeightage: zod.number(),
+  topics: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      estimatedHours: zod.number(),
+      difficulty: zod.enum(["easy", "medium", "hard"]),
+      weightage: zod.number(),
+    }),
+  ),
+});
+export const GetRoadmapResponse = zod.array(GetRoadmapResponseItem);
+
+/**
+ * @summary Get 365-day heatmap data for streak calendar
+ */
+export const GetStreakCalendarQueryParams = zod.object({
+  userId: zod.coerce.string(),
+});
+
+export const GetStreakCalendarResponse = zod.object({
+  userId: zod.string(),
+  days: zod.array(
+    zod.object({
+      date: zod.string(),
+      hours: zod.number(),
+      level: zod.number(),
+    }),
+  ),
+  currentStreak: zod.number(),
+  longestStreak: zod.number(),
+  totalActiveDays: zod.number(),
+});
+
+/**
+ * @summary Get list of DND study topics
+ */
+export const GetDndTopicsResponseItem = zod.object({
+  id: zod.string(),
+  subject: zod.string(),
+  title: zod.string(),
+  description: zod.string(),
+  difficulty: zod.enum(["easy", "medium", "hard"]),
+  estimatedMinutes: zod.number(),
+  tags: zod.array(zod.string()),
+});
+export const GetDndTopicsResponse = zod.array(GetDndTopicsResponseItem);
+
+/**
+ * @summary Get curated resources for a topic
+ */
+export const GetDndResourcesQueryParams = zod.object({
+  topicId: zod.coerce.string(),
+});
+
+export const GetDndResourcesResponseItem = zod.object({
+  id: zod.string(),
+  type: zod.enum(["video", "article", "notes", "practice"]),
+  title: zod.string(),
+  url: zod.string(),
+  description: zod.string(),
+  thumbnailUrl: zod.string().optional(),
+  channel: zod.string().optional(),
+  durationMinutes: zod.number().optional(),
+});
+export const GetDndResourcesResponse = zod.array(GetDndResourcesResponseItem);
+
+/**
+ * @summary Get DND chat history for a session
+ */
+export const GetDndChatQueryParams = zod.object({
+  userId: zod.coerce.string(),
+  sessionId: zod.coerce.string(),
+});
+
+export const GetDndChatResponseItem = zod.object({
+  id: zod.string(),
+  userId: zod.string(),
+  role: zod.enum(["user", "system"]),
+  content: zod.string(),
+  timestamp: zod.string(),
+});
+export const GetDndChatResponse = zod.array(GetDndChatResponseItem);
+
+/**
+ * @summary Send a message in DND mode and get guided response
+ */
+export const SendDndChatBody = zod.object({
+  userId: zod.string(),
+  sessionId: zod.string(),
+  topicId: zod.string(),
+  content: zod.string(),
+});
+
+export const SendDndChatResponse = zod.object({
+  userMessage: zod.object({
+    id: zod.string(),
+    userId: zod.string(),
+    role: zod.enum(["user", "system"]),
+    content: zod.string(),
+    timestamp: zod.string(),
+  }),
+  systemMessage: zod.object({
+    id: zod.string(),
+    userId: zod.string(),
+    role: zod.enum(["user", "system"]),
+    content: zod.string(),
+    timestamp: zod.string(),
+  }),
+  resources: zod.array(
+    zod.object({
+      id: zod.string(),
+      type: zod.enum(["video", "article", "notes", "practice"]),
+      title: zod.string(),
+      url: zod.string(),
+      description: zod.string(),
+      thumbnailUrl: zod.string().optional(),
+      channel: zod.string().optional(),
+      durationMinutes: zod.number().optional(),
+    }),
+  ),
+  suggestQuiz: zod.boolean(),
+});
+
+/**
+ * @summary Get MCQ/MSQ quiz for a topic
+ */
+export const GetDndQuizBody = zod.object({
+  topicId: zod.string(),
+  userId: zod.string(),
+});
+
+export const GetDndQuizResponse = zod.object({
+  topicId: zod.string(),
+  topicTitle: zod.string(),
+  questions: zod.array(
+    zod.object({
+      id: zod.string(),
+      type: zod.enum(["mcq", "msq"]),
+      question: zod.string(),
+      options: zod.array(zod.string()),
+      explanation: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Submit quiz answers and get result
+ */
+export const SubmitDndQuizBody = zod.object({
+  topicId: zod.string(),
+  userId: zod.string(),
+  answers: zod.array(
+    zod.object({
+      questionId: zod.string(),
+      selectedOptions: zod.array(zod.string()),
+    }),
+  ),
+});
+
+export const SubmitDndQuizResponse = zod.object({
+  topicId: zod.string(),
+  score: zod.number(),
+  total: zod.number(),
+  percentage: zod.number(),
+  passed: zod.boolean(),
+  results: zod.array(
+    zod.object({
+      questionId: zod.string(),
+      correct: zod.boolean(),
+      correctOptions: zod.array(zod.string()),
+      explanation: zod.string(),
+    }),
+  ),
+  feedback: zod.string(),
 });

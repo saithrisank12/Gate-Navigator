@@ -164,6 +164,154 @@ export interface StudySummary {
   longestStreak: number;
 }
 
+export type RoadmapTopicDifficulty =
+  (typeof RoadmapTopicDifficulty)[keyof typeof RoadmapTopicDifficulty];
+
+export const RoadmapTopicDifficulty = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard",
+} as const;
+
+export interface RoadmapTopic {
+  id: string;
+  title: string;
+  estimatedHours: number;
+  difficulty: RoadmapTopicDifficulty;
+  weightage: number;
+}
+
+export interface RoadmapSubject {
+  id: string;
+  name: string;
+  color: string;
+  totalWeightage: number;
+  topics: RoadmapTopic[];
+}
+
+export interface StreakDay {
+  date: string;
+  hours: number;
+  level: number;
+}
+
+export interface StreakCalendar {
+  userId: string;
+  days: StreakDay[];
+  currentStreak: number;
+  longestStreak: number;
+  totalActiveDays: number;
+}
+
+export type DndTopicDifficulty =
+  (typeof DndTopicDifficulty)[keyof typeof DndTopicDifficulty];
+
+export const DndTopicDifficulty = {
+  easy: "easy",
+  medium: "medium",
+  hard: "hard",
+} as const;
+
+export interface DndTopic {
+  id: string;
+  subject: string;
+  title: string;
+  description: string;
+  difficulty: DndTopicDifficulty;
+  estimatedMinutes: number;
+  tags: string[];
+}
+
+export type DndResourceType =
+  (typeof DndResourceType)[keyof typeof DndResourceType];
+
+export const DndResourceType = {
+  video: "video",
+  article: "article",
+  notes: "notes",
+  practice: "practice",
+} as const;
+
+export interface DndResource {
+  id: string;
+  type: DndResourceType;
+  title: string;
+  url: string;
+  description: string;
+  thumbnailUrl?: string;
+  channel?: string;
+  durationMinutes?: number;
+}
+
+export interface DndChatBody {
+  userId: string;
+  sessionId: string;
+  topicId: string;
+  content: string;
+}
+
+export interface DndChatResponse {
+  userMessage: ChatMessage;
+  systemMessage: ChatMessage;
+  resources: DndResource[];
+  suggestQuiz: boolean;
+}
+
+export type DndQuizQuestionType =
+  (typeof DndQuizQuestionType)[keyof typeof DndQuizQuestionType];
+
+export const DndQuizQuestionType = {
+  mcq: "mcq",
+  msq: "msq",
+} as const;
+
+export interface DndQuizQuestion {
+  id: string;
+  type: DndQuizQuestionType;
+  question: string;
+  options: string[];
+  explanation: string;
+}
+
+export interface DndQuizRequestBody {
+  topicId: string;
+  userId: string;
+}
+
+export interface DndQuiz {
+  topicId: string;
+  topicTitle: string;
+  questions: DndQuizQuestion[];
+}
+
+export interface DndQuizAnswerItem {
+  questionId: string;
+  selectedOptions: string[];
+}
+
+export interface DndQuizSubmitBody {
+  topicId: string;
+  userId: string;
+  answers: DndQuizAnswerItem[];
+}
+
+export interface DndQuizResultItem {
+  questionId: string;
+  correct: boolean;
+  correctOptions: string[];
+  explanation: string;
+}
+
+export interface DndQuizResult {
+  topicId: string;
+  score: number;
+  total: number;
+  percentage: number;
+  passed: boolean;
+  results: DndQuizResultItem[];
+  feedback: string;
+}
+
 export type GetMindsetParams = {
   userId: string;
 };
@@ -186,4 +334,17 @@ export type GetStudyLogsParams = {
 
 export type GetStudyLogsSummaryParams = {
   userId: string;
+};
+
+export type GetStreakCalendarParams = {
+  userId: string;
+};
+
+export type GetDndResourcesParams = {
+  topicId: string;
+};
+
+export type GetDndChatParams = {
+  userId: string;
+  sessionId: string;
 };
