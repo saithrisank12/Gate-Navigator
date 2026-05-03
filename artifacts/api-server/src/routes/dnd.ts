@@ -1074,6 +1074,14 @@ ${msgCount >= 6 ? "The student has been engaged for a while. Gently suggest they
       ],
     });
     systemContent = completion.choices[0]?.message?.content ?? "I couldn't generate a response. Please try again.";
+    
+    // Clean up unwanted artifacts: remove /*, */, code fences, etc
+    systemContent = systemContent
+      .replace(/\/\*[\s\S]*?\*\//g, "")  // Remove /* */ comments
+      .replace(/```[\s\S]*?```/g, "")     // Remove code fences
+      .replace(/`[^`]*`/g, (match) => match.slice(1, -1))  // Remove backticks but keep content
+      .replace(/\n\s*\n/g, "\n")         // Remove excessive blank lines
+      .trim();
   } catch {
     systemContent = `Let's work through "${topicTitle}" together. What's your current understanding of this topic? Tell me what you know, and I'll fill in the gaps.`;
   }
