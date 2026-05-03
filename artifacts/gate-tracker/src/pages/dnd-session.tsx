@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AssessmentForm } from "@/components/assessment-form";
 import {
   ArrowLeft,
   Send,
@@ -58,6 +59,8 @@ export default function DndSession() {
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string[]>>({});
   const [quizResult, setQuizResult] = useState<ReturnType<typeof useSubmitDndQuiz>["data"] | null>(null);
   const [suggestQuiz, setSuggestQuiz] = useState(false);
+  const [assessmentActive, setAssessmentActive] = useState<string | null>(null);
+  const [assessmentSubmitting, setAssessmentSubmitting] = useState(false);
 
   const { data: topics } = useGetDndTopics({ query: { queryKey: ["getDndTopics"] } });
   const currentTopic = topics?.find((t) => t.id === topicId);
@@ -131,6 +134,69 @@ export default function DndSession() {
       }
       return { ...prev, [qId]: [...current, optionIndex] };
     });
+  };
+
+  const detectAssessmentInMessage = (content: string): boolean => {
+    return (
+      /^\d+\.\s+\*?\*?/.test(content.trim()) &&
+      (content.includes("check") ||
+        content.includes("definition") ||
+        content.includes("differences") ||
+        content.includes("minimum") ||
+        content.includes("represent") ||
+        content.includes("regular or not") ||
+        content.includes("trap") ||
+        content.includes("Answer these"))
+    );
+  };
+
+  const extractAssessmentQuestions = (content: string) => {
+    const lines = content.split("\n");
+    const questions: Array<{ id: string; number: number; title: string; type: "short" | "long" }> = [];
+    let currentQuestion = "";
+    let qNum = 1;
+
+    for (const line of lines) {
+      const match = line.match(/^(\d+)\.\s+\*?\*?([^*]+)\*?\*?/);
+      if (match) {
+        if (currentQuestion) {
+          questions.push({
+            id: `q${qNum - 1}`,
+            number: qNum - 1,
+            title: currentQuestion.replace(/\*+/g, "").trim(),
+            type: questions.length < 3 ? "short" : "long",
+          });
+        }
+        currentQuestion = match[2].trim();
+        qNum++;
+      } else if (line.trim() && currentQuestion) {
+        currentQuestion += " " + line.trim();
+      }
+    }
+    if (currentQuestion) {
+      questions.push({
+        id: `q${qNum - 1}`,
+        number: qNum - 1,
+        title: currentQuestion.replace(/\*+/g, "").trim(),
+        type: questions.length < 3 ? "short" : "long",
+      });
+    }
+    return questions;
+  };
+
+  const handleAssessmentSubmit = (answers: Record<string, string>) => {
+    if (!userId) return;
+    setAssessmentSubmitting(true);
+    const answerText = Object.entries(answers)
+      .map(([qId, ans]) => `${qId}: ${ans}`)
+      .join("\n");
+    setTimeout(() => {
+      sendChatMutation.mutate({
+        data: { userId: userId!, sessionId, topicId, content: answerText },
+      });
+      setAssessmentActive(null);
+      setAssessmentSubmitting(false);
+    }, 50);
   };
 
   const getResourceIcon = (type: string) => {
@@ -425,15 +491,20 @@ export default function DndSession() {
             </div>
           ) : (
             <AnimatePresence initial={false}>
-              {messages.map((msg) => {
+              {messages.map((msg, idx) => {
                 const isUser = msg.role === "user";
+                const isAssessment = !isUser && detectAssessmentInMessage(msg.content);
+                const assessmentQuestions = isAssessment ? extractAssessmentQuestions(msg.content) : [];
+                const isLastMessage = idx === messages.length - 1 && !sendChatMutation.isPending;
+                const shouldShowForm = isAssessment && isLastMessage && !assessmentActive;
+
                 return (
                   <motion.div
                     key={msg.id}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ type: "spring", bounce: 0.3, duration: 0.4 }}
-                    className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+                    className={`flex ${isUser ? "justify-end" : "justify-start"} flex-col`}
                   >
                     <div
                       className={`flex max-w-[85%] md:max-w-[78%] ${
@@ -450,7 +521,7 @@ export default function DndSession() {
                         {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
                       </div>
                       <div
-                        className={`px-4 py-3 text-sm rounded-2xl leading-relaxed ${
+                        className={`px-4 py-3 text-sm rounded-2xl leading-relaxed whitespace-pre-wrap ${
                           isUser
                             ? "bg-accent/10 border border-accent/20 rounded-br-sm"
                             : "bg-card border border-border/50 rounded-bl-sm"
@@ -459,6 +530,16 @@ export default function DndSession() {
                         {msg.content}
                       </div>
                     </div>
+
+                    {shouldShowForm && assessmentQuestions.length > 0 && (
+                      <div className="mt-4 ml-9 w-[85%] md:w-[78%]">
+                        <AssessmentForm
+                          questions={assessmentQuestions}
+                          onSubmit={handleAssessmentSubmit}
+                          isLoading={assessmentSubmitting}
+                        />
+                      </div>
+                    )}
                   </motion.div>
                 );
               })}
@@ -511,15 +592,15 @@ export default function DndSession() {
             <Input
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Query your guide..."
+              placeholder={!!assessmentActive ? "Answer the assessment form above..." : "Query your guide..."}
               className="flex-1 bg-transparent border-0 focus-visible:ring-0 shadow-none px-3 h-10"
-              disabled={sendChatMutation.isPending || quizActive}
+              disabled={sendChatMutation.isPending || quizActive || !!assessmentActive}
               data-testid="dnd-chat-input"
             />
             <Button
               type="submit"
               size="icon"
-              disabled={!chatInput.trim() || sendChatMutation.isPending || quizActive}
+              disabled={!chatInput.trim() || sendChatMutation.isPending || quizActive || !!assessmentActive}
               className="shrink-0 rounded-lg h-10 w-10 bg-primary/20 text-primary hover:bg-primary hover:text-primary-foreground border border-primary/50"
               data-testid="dnd-chat-send"
             >
